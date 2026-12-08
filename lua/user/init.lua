@@ -21,9 +21,7 @@ local function detect_conda_root()
   -- If CONDA_PREFIX points to an env, normalize it back to conda root.
   if vim.env.CONDA_PREFIX and vim.env.CONDA_PREFIX ~= "" then
     local from_prefix = vim.env.CONDA_PREFIX
-    if from_prefix:match "/envs/[^/]+$" then
-      from_prefix = from_prefix:gsub("/envs/[^/]+$", "")
-    end
+    if from_prefix:match "/envs/[^/]+$" then from_prefix = from_prefix:gsub("/envs/[^/]+$", "") end
     table.insert(candidates, 1, from_prefix)
   end
 
@@ -97,20 +95,26 @@ vim.api.nvim_create_autocmd("BufWritePre", {
 
 -- Performance analysis commands
 if pcall(require, "lazy") then
-  vim.api.nvim_create_user_command("LazyProfile", function()
-    require("lazy").stats()
-  end, { desc = "Show lazy.nvim plugin loading times" })
+  vim.api.nvim_create_user_command(
+    "LazyProfile",
+    function() require("lazy").stats() end,
+    { desc = "Show lazy.nvim plugin loading times" }
+  )
 
-  vim.api.nvim_create_user_command("LazyUpdate", function()
-    require("lazy").update()
-  end, { desc = "Update all lazy.nvim plugins" })
+  vim.api.nvim_create_user_command(
+    "LazyUpdate",
+    function() require("lazy").update() end,
+    { desc = "Update all lazy.nvim plugins" }
+  )
 end
 
 -- Treesitter parser statistics
 vim.api.nvim_create_user_command("TreesitterStats", function()
   local parsers = require("nvim-treesitter.parsers").get_installed_parsers()
   local count = 0
-  for _ in pairs(parsers) do count = count + 1 end
+  for _ in pairs(parsers) do
+    count = count + 1
+  end
   print(string.format("Installed Treesitter parsers: %d", count))
   for parser in pairs(parsers) do
     print("  - " .. parser)

@@ -15,7 +15,7 @@ return {
       end
       local fallback = vim.env.VIRTUAL_ENV or vim.env.CONDA_PREFIX
       if fallback then return fallback .. "/bin/python" end
-      return vim.fn.exepath("python3") or "python"
+      return vim.fn.exepath "python3" or "python"
     end
 
     dap.adapters.python = function(callback, _)

@@ -1,8 +1,10 @@
 std = "neovim"
 
 [rules]
-global_usage = "disallow"
-if_same_then_else = "disallow"
-incorrect_standard_library_use = "disallow"
-mixed_table = "disallow"
+global_usage = "deny"
+if_same_then_else = "deny"
+incorrect_standard_library_use = "deny"
+# lazy.nvim plugin specs legitimately mix array items and key/value pairs;
+# the rule cannot express that, so keep it out of the CI gate.
+mixed_table = "allow"
 multiple_statements = "allow"
