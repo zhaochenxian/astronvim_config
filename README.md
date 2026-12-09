@@ -18,6 +18,8 @@ git clone https://github.com/zhaochenxian/astronvim_config ~/.config/nvim
 # Windows (PowerShell)
 git clone https://github.com/zhaochenxian/astronvim_config $env:LOCALAPPDATA\nvim
 ```
+> Windows 的完整步骤（依赖、字体、常见问题）见 [docs/WINDOWS.md](docs/WINDOWS.md)。
+> 配置会自动检测 macOS / Linux / Windows，Windows 上无需手改任何文件。
 
 ### 2️⃣ 启动并自动安装
 

@@ -5,6 +5,8 @@
 -- NOTE: We highly recommend setting up the Lua Language Server (`:LspInstall lua_ls`)
 --       as this provides autocomplete and documentation while editing
 
+local platform = require "platform"
+
 ---@type LazySpec
 return {
   "AstroNvim/astrocore",
@@ -45,6 +47,9 @@ return {
         spell = false, -- sets vim.opt.spell
         signcolumn = "yes", -- sets vim.opt.signcolumn to yes
         wrap = false, -- sets vim.opt.wrap
+        -- Windows has a built-in clipboard provider; on macOS/Linux keep the
+        -- existing behaviour (pbcopy / xclip detection) instead of forcing it.
+        clipboard = platform.is_windows and "unnamedplus" or nil,
       },
       g = { -- vim.g.<key>
         -- configure global vim variables (vim.g)

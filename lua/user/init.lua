@@ -2,70 +2,48 @@
 -- Example user customizations. Put machine or personal settings here.
 -- This file is loaded (safely) by `lua/polish.lua` if present.
 
-local function first_existing(paths)
-  for _, path in ipairs(paths) do
-    local expanded = vim.fn.expand(path)
-    if vim.fn.executable(expanded) == 1 or vim.uv.fs_stat(expanded) then return expanded end
-  end
-end
+local platform = require "platform"
 
-local function detect_conda_root()
-  local candidates = {
-    vim.env.MAMBA_ROOT_PREFIX,
-    "~/miniconda",
-    "~/miniconda3",
-    "~/anaconda3",
-    "~/opt/miniconda3",
-  }
-
-  -- If CONDA_PREFIX points to an env, normalize it back to conda root.
-  if vim.env.CONDA_PREFIX and vim.env.CONDA_PREFIX ~= "" then
-    local from_prefix = vim.env.CONDA_PREFIX
-    if from_prefix:match "/envs/[^/]+$" then from_prefix = from_prefix:gsub("/envs/[^/]+$", "") end
-    table.insert(candidates, 1, from_prefix)
-  end
-
-  local conda_exe = vim.fn.exepath "conda"
-  if conda_exe ~= "" then
-    local inferred = vim.fn.fnamemodify(conda_exe, ":h:h")
-    table.insert(candidates, 1, inferred)
-  end
-
-  for _, candidate in ipairs(candidates) do
-    if candidate and candidate ~= "" then
-      local expanded = vim.fn.expand(candidate)
-      if vim.uv.fs_stat(expanded) then return expanded end
-    end
-  end
-end
-
-local conda_root = detect_conda_root()
+-- Conda is optional. Detect its root and export $CONDA_ROOT so the relative
+-- candidates below work even when conda is not on PATH.
+local conda_root = platform.detect_conda_root()
 if conda_root then vim.env.CONDA_ROOT = conda_root end
 
-local nvim_py = first_existing {
-  "$CONDA_ROOT/envs/neovim/bin/python",
-  "~/miniconda/envs/neovim/bin/python",
-  "~/miniconda3/envs/neovim/bin/python",
+-- Preferred interpreter: a dedicated `neovim` env (one that has pynvim installed).
+local nvim_py_dirs = {
+  "~/miniconda/envs/neovim",
+  "~/miniconda3/envs/neovim",
+  "~/anaconda3/envs/neovim",
 }
-local base_py = first_existing {
-  "$CONDA_ROOT/bin/python",
-  "~/miniconda/bin/python",
-  "~/miniconda3/bin/python",
-  vim.fn.exepath "python3",
-  vim.fn.exepath "python",
-}
+if conda_root then table.insert(nvim_py_dirs, 1, conda_root .. "/envs/neovim") end
+local nvim_py = platform.first_python_in(nvim_py_dirs)
 
--- Fixed Python provider for pynvim-based plugins.
-vim.g.python3_host_prog = (vim.fn.executable(nvim_py) == 1) and nvim_py or base_py
+-- Otherwise the conda base env, another known install, or the system interpreter.
+local base_py_dirs = { "~/miniconda", "~/miniconda3", "~/anaconda3" }
+if conda_root then table.insert(base_py_dirs, 1, conda_root) end
+local base_py = platform.first_python_in(base_py_dirs) or platform.system_python()
 
--- Python path for DAP/LSP: directly use the active conda env or venv.
--- CONDA_PREFIX is already set by conda to the active env directory.
+-- Fixed Python provider for pynvim-based plugins. An interpreter without the
+-- pynvim module would make :checkhealth vim.provider fail, so only advertise one
+-- that can actually `import neovim`; otherwise leave the global unset and let
+-- Neovim's own provider probing report the (optional) warning.
+local host_py = nvim_py
+if not (host_py and platform.pynvim_capable(host_py)) then
+  host_py = (base_py and platform.pynvim_capable(base_py)) and base_py or nil
+end
+vim.g.python3_host_prog = host_py
+
+-- Python path for DAP/LSP: the active conda env or venv when one is selected.
+-- platform.python_in understands both <env>/bin/python and <env>/Scripts/python.exe.
 local function sync_python_path_from_env()
   local active = vim.env.VIRTUAL_ENV or vim.env.CONDA_PREFIX
-  vim.g.python_path = active and (active .. "/bin/python") or vim.g.python3_host_prog
+  vim.g.python_path = platform.python_in(active) or host_py or platform.system_python()
 end
 
 sync_python_path_from_env()
+
+-- GUI clients (Neovide / neovim-qt) on any OS: same font family everywhere.
+vim.opt.guifont = platform.guifont()
 
 -- Normalize conda env vars so AstroUI's virtual_env component can display them.
 if vim.env.CONDA_PREFIX and not vim.env.CONDA_DEFAULT_ENV then
@@ -107,6 +85,22 @@ if pcall(require, "lazy") then
     { desc = "Update all lazy.nvim plugins" }
   )
 end
+
+-- Print the platform decisions this config made (useful when switching OSes).
+vim.api.nvim_create_user_command(
+  "PlatformInfo",
+  function()
+    print(table.concat({
+      "os                 = " .. platform.os,
+      "is_windows         = " .. tostring(platform.is_windows),
+      "python3_host_prog  = " .. tostring(vim.g.python3_host_prog),
+      "python_path        = " .. tostring(vim.g.python_path),
+      "conda_root         = " .. tostring(vim.env.CONDA_ROOT),
+      "shell              = " .. vim.o.shell,
+    }, "\n"))
+  end,
+  { desc = "Show detected OS, Python and shell settings" }
+)
 
 -- Treesitter parser statistics
 vim.api.nvim_create_user_command("TreesitterStats", function()

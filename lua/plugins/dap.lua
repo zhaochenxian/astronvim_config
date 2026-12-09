@@ -5,6 +5,7 @@ return {
   "mfussenegger/nvim-dap",
   config = function()
     local dap = require "dap"
+    local platform = require "platform"
 
     -- Always ask venv-selector for the current python; fall back to active env or system.
     local function current_python()
@@ -14,8 +15,9 @@ return {
         if py and py ~= "" and vim.fn.executable(py) == 1 then return py end
       end
       local fallback = vim.env.VIRTUAL_ENV or vim.env.CONDA_PREFIX
-      if fallback then return fallback .. "/bin/python" end
-      return vim.fn.exepath "python3" or "python"
+      local env_python = platform.python_in(fallback)
+      if env_python then return env_python end
+      return platform.system_python() or (platform.is_windows and "python" or "python3")
     end
 
     dap.adapters.python = function(callback, _)
