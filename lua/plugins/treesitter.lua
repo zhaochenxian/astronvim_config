@@ -5,6 +5,10 @@
 ---@type LazySpec
 return {
   "nvim-treesitter/nvim-treesitter",
+  -- Neovim 0.12 changed capture semantics; keep nvim-treesitter master working.
+  build = function(plugin)
+    require("treesitter_compat").patch(plugin.dir .. "/lua/nvim-treesitter/query_predicates.lua")
+  end,
   opts = {
     ensure_installed = {
       -- Core editors & vim
