@@ -18,6 +18,13 @@ git clone https://github.com/zhaochenxian/astronvim_config ~/.config/nvim
 # Windows (PowerShell)
 git clone https://github.com/zhaochenxian/astronvim_config $env:LOCALAPPDATA\nvim
 ```
+
+Windows 也可以直接用一键脚本（装依赖、字体、克隆、启动全包）：
+
+```powershell
+Invoke-WebRequest -UseBasicParsing https://ghfast.top/https://raw.githubusercontent.com/zhaochenxian/astronvim_config/main/scripts/install-windows.ps1 -OutFile install-windows.ps1
+powershell -ExecutionPolicy Bypass -File .\install-windows.ps1
+```
 > Windows 的完整步骤（依赖、字体、常见问题）见 [docs/WINDOWS.md](docs/WINDOWS.md)。
 > 配置会自动检测 macOS / Linux / Windows，Windows 上无需手改任何文件。
 

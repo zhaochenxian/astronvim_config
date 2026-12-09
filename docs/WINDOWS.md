@@ -3,6 +3,36 @@
 这套配置在所有平台上共用同一份文件：`lua/platform.lua` 在启动时检测操作系统，
 Python 解释器、venv/conda 搜索路径、剪贴板和 GUI 字体都会自动适配。**Windows 上不需要改任何配置**。
 
+## 0. 一键脚本（推荐）
+
+本仓库自带 `scripts/install-windows.ps1`，在 PowerShell 里下载并运行即可：
+
+```powershell
+# 下载脚本（GitHub 直连慢时用 ghfast.top 镜像）
+Invoke-WebRequest -UseBasicParsing https://ghfast.top/https://raw.githubusercontent.com/zhaochenxian/astronvim_config/main/scripts/install-windows.ps1 -OutFile install-windows.ps1
+
+# 执行；首次打开 Neovim 后等 Mason 装完再退出
+powershell -ExecutionPolicy Bypass -File .\install-windows.ps1
+```
+
+脚本会依次：winget 安装 Neovim / Git / Node.js LTS / ripgrep / fd → 安装 JetBrainsMono Nerd Font →
+备份已有配置 → 克隆本仓库到 `%LOCALAPPDATA%\nvim`（直连失败自动改用镜像，成功后把 origin 改回官方地址）→
+可选安装 debugpy/pynvim → 启动 Neovim。
+
+可用参数：
+
+| 参数 | 作用 |
+|------|------|
+| `-ConfigPath <path>` | 配置目录，默认 `%LOCALAPPDATA%\nvim` |
+| `-RepoUrl <url>` | 仓库地址，默认官方 GitHub |
+| `-MirrorPrefix <url>` | 镜像前缀，默认 `https://ghfast.top/`；传空串禁用 |
+| `-SkipTools` | 不执行 winget 安装 |
+| `-SkipFont` | 不安装字体 |
+| `-Force` | 已有配置时不再询问，直接备份替换 |
+| `-WithPython` | 额外执行 `pip install --user debugpy pynvim` |
+
+脚本可重复运行：已经克隆好的本仓库会被复用，不会被再次备份。
+
 ## 1. 安装依赖
 
 ```powershell
@@ -73,7 +103,7 @@ lazy.nvim 会自动安装插件，Mason 会自动安装 LSP / formatter / debugg
 
 | 项目 | Windows 行为 |
 |------|--------------|
-| 剪贴板 | 自动设置 `clipboard=unnamedplus`，使用 Neovim 内置 provider，无需 win32yank |
+| 剪贴板 | 自动设置 `clipboard=unnamedplus`，使用 Neovim 内置 provider，无需外部工具 |
 | Python provider | 优先 `<conda root>\envs\neovim\python.exe`，否则 conda base，最后 PATH 上的 `python`；仅在该解释器能 `import neovim`（装了 pynvim）时才写入 `g:python3_host_prog` |
 | venv-selector | 保留插件自带的 `python.exe` 默认搜索；若设置了 `CONDA_ROOT`，额外加入该根目录下的 env |
 | DAP | `current_python()` 返回 `Scripts\python.exe` 或 `python.exe`；调试前需在所选环境 `pip install debugpy` |
